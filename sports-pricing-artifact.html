@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Price Is Right... or Is It?</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg-secondary: #f5f5f3; --text: #1a1a1a; --text-secondary: #6b6b6b;
+    --border: rgba(0,0,0,0.12); --border-md: rgba(0,0,0,0.2);
+    --accent: #185FA5; --accent-bg: #E6F1FB; --accent-text: #0C447C;
+    --success: #0F6E56; --success-bg: #E1F5EE; --success-text: #085041;
+    --warn: #BA7517; --warn-bg: #FAEEDA; --warn-text: #633806;
+    --danger: #A32D2D; --danger-bg: #FCEBEB; --danger-text: #791F1F;
+    --amber-bg: #FAEEDA; --amber-text: #633806;
+    --radius-md: 8px; --radius-lg: 12px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-secondary); color: var(--text); min-height: 100vh; padding: 1rem; }
+  .container { max-width: 680px; margin: 0 auto; padding-bottom: 5rem; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  h1 { font-size: 24px; font-weight: 600; margin-bottom: 6px; }
+  h2 { font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+  h3 { font-size: 16px; font-weight: 600; }
+  p { font-size: 15px; line-height: 1.7; color: var(--text-secondary); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: var(--radius-md); margin-bottom: 10px; letter-spacing: 0.02em; text-transform: uppercase; }
+  .badge-blue { background: var(--accent-bg); color: var(--accent-text); }
+  .badge-green { background: var(--success-bg); color: var(--success-text); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-red { background: var(--danger-bg); color: var(--danger-text); }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .card-secondary { background: var(--bg-secondary); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .option-btn { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s; font-size: 14px; color: var(--text); line-height: 1.5; width: 100%; }
+  .option-btn:hover { border-color: var(--accent); background: var(--accent-bg); }
+  .option-btn.selected { border: 2px solid var(--accent); background: var(--accent-bg); }
+  .opt-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; display: block; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+  .opt-price { font-size: 18px; font-weight: 700; display: block; margin: 2px 0; }
+  .opt-desc { font-size: 12px; color: var(--text-secondary); display: block; margin-top: 4px; }
+  textarea { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; font-size: 14px; font-family: inherit; color: var(--text); background: var(--bg); resize: vertical; min-height: 80px; margin-top: 8px; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+  input[type="text"], input[type="password"] { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; font-size: 16px; font-family: inherit; color: var(--text); background: var(--bg); }
+  input[type="text"]:focus, input[type="password"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+  .btn-primary { background: var(--text); color: var(--bg); border: none; border-radius: var(--radius-md); padding: 12px 28px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid var(--border-md); border-radius: var(--radius-md); padding: 10px 20px; font-size: 14px; color: var(--text); cursor: pointer; transition: background 0.15s; font-family: inherit; }
+  .btn-outline:hover { background: var(--bg-secondary); }
+  .btn-danger { background: var(--danger-bg); border: 1px solid var(--danger); border-radius: var(--radius-md); padding: 10px 20px; font-size: 14px; color: var(--danger-text); cursor: pointer; font-family: inherit; }
+  .progress-wrap { background: var(--bg-secondary); border-radius: 99px; height: 6px; margin: 10px 0 16px; }
+  .progress-fill { background: var(--accent); border-radius: 99px; height: 6px; transition: width 0.35s ease; }
+  .spacer { margin-top: 1.5rem; }
+  .flex-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 1rem 0; }
+  .metric-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem; text-align: center; }
+  .metric-val { font-size: 30px; font-weight: 700; }
+  .metric-label { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .result-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+  .result-bar-wrap { flex: 1; background: var(--bg-secondary); border-radius: 99px; height: 22px; overflow: hidden; }
+  .result-bar { height: 22px; border-radius: 99px; display: flex; align-items: center; padding-left: 10px; font-size: 11px; font-weight: 600; color: #fff; transition: width 0.7s ease; min-width: 0; }
+  .result-label { min-width: 100px; color: var(--text-secondary); font-size: 12px; }
+  .result-pct { min-width: 36px; text-align: right; font-weight: 700; }
+  .math-best-tag { font-size: 10px; color: var(--success); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; min-width: 60px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .teacher-note { background: var(--warn-bg); border-left: 3px solid var(--warn); border-radius: 0 var(--radius-md) var(--radius-md) 0; padding: 10px 14px; font-size: 13px; color: var(--warn-text); margin-top: 10px; line-height: 1.6; }
+  .answer-chip { display: inline-block; background: var(--bg-secondary); border-radius: var(--radius-md); padding: 4px 10px; font-size: 12px; color: var(--text-secondary); margin: 2px; border: 1px solid var(--border); }
+  .summary-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .scenario-num { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .concepts-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .disc-q { padding: 6px 0; font-size: 14px; color: var(--text-secondary); line-height: 1.7; border-bottom: 1px solid var(--border); }
+  .disc-q:last-child { border-bottom: none; }
+  .header-bar { background: var(--bg); border-bottom: 1px solid var(--border); padding: 12px 0; margin-bottom: 1.5rem; position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 680px; margin: 0 auto; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; }
+  .header-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .header-sub { font-size: 12px; color: var(--text-secondary); }
+  .teacher-fab { position: fixed; bottom: 20px; right: 20px; background: var(--bg); border: 1px solid var(--border-md); border-radius: 99px; padding: 10px 18px; font-size: 13px; color: var(--text); cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,0.12); font-family: inherit; font-weight: 600; z-index: 50; transition: box-shadow 0.15s; }
+  .teacher-fab:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.18); }
+  .pw-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+  .pw-overlay.open { display: flex; }
+  .pw-box { background: var(--bg); border-radius: var(--radius-lg); padding: 2rem; max-width: 340px; width: 90%; border: 1px solid var(--border); }
+  @media (max-width: 500px) { .option-grid { grid-template-columns: 1fr; } .metric-grid { grid-template-columns: 1fr 1fr; } h1 { font-size: 20px; } }
+</style>
+</head>
+<body>
+
+<div class="header-bar">
+  <div class="header-inner">
+    <div><div class="header-title">Sports Pricing Psychology</div><div class="header-sub">12th Grade Marketing</div></div>
+    <div id="header-progress" style="font-size:13px;color:var(--text-secondary);"></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- WELCOME -->
+  <div id="screen-welcome" class="screen active">
+    <div class="card">
+      <span class="badge badge-blue">Sports Marketing · Pricing Psychology</span>
+      <h1>The Price Is Right... or Is It?</h1>
+      <p style="margin-top:8px;">You'll analyze 10 real sports pricing scenarios. For each one, decide which option is the <strong>better deal</strong> — and explain why brands price things the way they do.</p>
+      <div class="spacer"></div>
+      <div class="card-secondary">
+        <h3 style="margin-bottom:8px;">Concepts covered today</h3>
+        <div class="concepts-row">
+          <span class="badge badge-blue">Unit price &amp; volume</span>
+          <span class="badge badge-amber">Price bundling</span>
+          <span class="badge badge-green">Odd pricing &amp; reference prices</span>
+          <span class="badge badge-red">Prestige pricing</span>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <label style="font-size:14px;color:var(--text-secondary);display:block;margin-bottom:8px;font-weight:600;">Your first name</label>
+      <input type="text" id="student-name" placeholder="Enter your first name..." maxlength="30" autocomplete="off" />
+      <p style="font-size:12px;margin-top:6px;">Your name helps your teacher see class results.</p>
+      <div class="spacer"></div>
+      <button class="btn-primary" onclick="startModule()">Start the module &rarr;</button>
+    </div>
+  </div>
+
+  <!-- QUESTION -->
+  <div id="screen-question" class="screen">
+    <div class="scenario-num" id="q-number">Scenario 1 of 10</div>
+    <div class="progress-wrap"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="card">
+      <span class="badge badge-blue" id="q-badge"></span>
+      <h2 id="q-title"></h2>
+      <p id="q-context" style="margin:10px 0 16px;font-size:14px;"></p>
+      <div class="option-grid" id="q-options"></div>
+      <div style="margin-top:14px;">
+        <label style="font-size:13px;color:var(--text-secondary);font-weight:600;display:block;">Why do you think the brand prices it this way? What psychology is at play?</label>
+        <textarea id="q-reasoning" placeholder="Type your reasoning here... (optional but worth it)"></textarea>
+      </div>
+    </div>
+    <div class="flex-row">
+      <button class="btn-primary" id="next-btn" onclick="submitAnswer()" disabled>Next &rarr;</button>
+      <span id="q-hint" style="font-size:13px;color:var(--text-secondary);">Select an option to continue</span>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div id="screen-done" class="screen">
+    <div class="card">
+      <span class="badge badge-green">Module complete</span>
+      <h1 id="done-heading">Nice work!</h1>
+      <p style="margin-top:6px;">Your responses have been saved. Your teacher will show class results on screen when everyone is done.</p>
+      <div class="spacer"></div>
+      <div class="card-secondary">
+        <h3 style="margin-bottom:10px;">Your results by concept</h3>
+        <div id="done-summary"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS (Teacher) -->
+  <div id="screen-results" class="screen">
+    <div class="flex-between" style="margin-bottom:1.25rem;">
+      <div><h1>Class results</h1><p style="margin-top:2px;">Live breakdown of all student responses</p></div>
+      <button class="btn-danger" id="reset-trigger-btn" onclick="showResetConfirm()">Reset for new class</button>
+    </div>
+    <div id="reset-confirm" style="display:none;background:var(--danger-bg);border:1px solid var(--danger);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;">
+      <p style="color:var(--danger-text);font-weight:600;margin-bottom:10px;">Clear all student responses and start fresh for a new class?</p>
+      <div class="flex-row">
+        <button class="btn-danger" onclick="doReset()">Yes, clear everything</button>
+        <button class="btn-outline" onclick="hideResetConfirm()">Cancel</button>
+      </div>
+    </div>
+    <div class="metric-grid" id="results-metrics"></div>
+    <hr class="divider">
+    <div id="results-scenarios"></div>
+    <hr class="divider">
+    <div class="card-secondary">
+      <h3 style="margin-bottom:12px;">Discussion questions</h3>
+      <div id="discussion-qs"></div>
+    </div>
+  </div>
+
+</div>
+
+<button class="teacher-fab" id="teacher-fab" onclick="showResults()" style="display:none;">Teacher view: show results</button>
+
+<!-- Password Modal -->
+<div class="pw-overlay" id="pw-modal">
+  <div class="pw-box">
+    <h3 style="margin-bottom:6px;">Teacher access</h3>
+    <p style="font-size:14px;margin-bottom:16px;">Enter the teacher password to view class results.</p>
+    <input type="password" id="pw-input" placeholder="Password" style="margin-bottom:8px;" />
+    <p id="pw-error" style="display:none;font-size:13px;color:var(--danger-text);margin-bottom:8px;">Incorrect password. Try again.</p>
+    <div style="display:flex;gap:10px;margin-top:4px;">
+      <button class="btn-primary" onclick="checkPassword()" style="flex:1;">Enter</button>
+      <button class="btn-outline" onclick="closeModal()" style="flex:1;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCENARIOS = [
+  {
+    id:0, concept:"unit", badge:"badge-blue", label:"Unit price & volume",
+    title:"Stadium nachos — size matters?",
+    context:"At an NFL game, the concession stand offers two sizes of nachos. Which option gives you more chip for your dollar?",
+    options:[{id:"A",label:"Option A — Small",price:"$7.99",desc:"8 oz nachos"},{id:"B",label:"Option B — Large",price:"$12.99",desc:"14 oz nachos"}],
+    answer:"B",
+    mathNote:"Small = $1.00/oz · Large = $0.93/oz. The large wins on unit price — but only barely.",
+    psych:"Anchoring: the small price makes the large seem more reasonable. Many fans want the small but feel 'ripped off' if they don't upsize."
+  },
+  {
+    id:1, concept:"bundle", badge:"badge-amber", label:"Price bundling",
+    title:"NBA League Pass — monthly vs. season",
+    context:"You want to watch NBA games this season (Oct–June, ~9 months). Which is the better financial deal?",
+    options:[{id:"A",label:"Option A — Monthly",price:"$14.99/mo",desc:"Pay month-to-month, cancel anytime"},{id:"B",label:"Option B — Season pass",price:"$99.99/season",desc:"One upfront payment, full season access"}],
+    answer:"B",
+    mathNote:"Monthly × 9 = $134.91. Season pass = $99.99. You save $34.92 — but only if you watch all season.",
+    psych:"Bundling locks in the customer. The season pass reduces cancellation friction — once paid, you're committed and more likely to keep watching."
+  },
+  {
+    id:2, concept:"odd", badge:"badge-green", label:"Odd pricing & reference prices",
+    title:"Nike vs. Adidas — the $0.01 gap",
+    context:"Two nearly identical running shoes. One uses a round number, one uses classic odd pricing. Does the math actually change?",
+    options:[{id:"A",label:"Option A — Nike",price:"$100.00",desc:"Air Zoom Pegasus, round price"},{id:"B",label:"Option B — Adidas",price:"$99.99",desc:"Ultraboost, classic odd price"}],
+    answer:"B",
+    mathNote:"The difference is literally $0.01. The math is nearly identical.",
+    psych:"Odd pricing exploits how brains read left to right — $99 registers as 'ninety something,' not 'basically $100.' The penny saves nothing but feels like a deal."
+  },
+  {
+    id:3, concept:"prestige", badge:"badge-red", label:"Prestige pricing",
+    title:"The jersey effect",
+    context:"You want an NFL jersey for game day. An official Nike jersey and an unlicensed replica look nearly the same. Which would you buy — and why would someone pay extra?",
+    options:[{id:"A",label:"Option A — Replica",price:"$34.99",desc:"Similar look, no NFL/Nike license"},{id:"B",label:"Option B — Official Nike NFL",price:"$149.99",desc:"Authentic NFL licensed jersey"}],
+    answer:"A",
+    mathNote:"On pure value-per-dollar, the replica wins easily.",
+    psych:"Prestige pricing works because the price IS part of the product. The $150 jersey signals authenticity, loyalty, and belonging. Fans pay for identity, not just fabric."
+  },
+  {
+    id:4, concept:"unit", badge:"badge-blue", label:"Unit price & volume",
+    title:"Protein bar at the UFC event",
+    context:"You're hungry at a UFC event. You're only going to eat one bar. Which option is cheaper for just one bar?",
+    options:[{id:"A",label:"Option A — Single bar",price:"$4.50",desc:"1 bar, eat it now"},{id:"B",label:"Option B — 3-pack",price:"$11.00",desc:"3 bars, $3.67 each"}],
+    answer:"A",
+    mathNote:"3-pack = $3.67/bar (cheaper per unit). But if you only need one, buying the single for $4.50 costs less overall than buying a 3-pack for $11.",
+    psych:"Volume deals pressure you to buy more than you need. 'Buying more to save money' can mean spending more overall — a classic pricing trap."
+  },
+  {
+    id:5, concept:"bundle", badge:"badge-amber", label:"Price bundling",
+    title:"Stadium food combo — is it really a deal?",
+    context:"At a baseball game you want a hot dog and a soda. The combo adds chips you didn't ask for. Which is actually cheaper?",
+    options:[{id:"A",label:"Option A — Buy separately",price:"$13.50",desc:"Hot dog $7.00 + Soda $6.50"},{id:"B",label:"Option B — Combo meal",price:"$14.99",desc:"Hot dog + Soda + Chips"}],
+    answer:"A",
+    mathNote:"Buying separately = $13.50. The combo = $14.99. The combo is $1.49 MORE expensive, even though it includes chips.",
+    psych:"Consumers assume combos are always cheaper (reference price bias) and don't do the math. The chips justify the higher price psychologically even if you ignore them."
+  },
+  {
+    id:6, concept:"prestige", badge:"badge-red", label:"Prestige pricing",
+    title:"Gym membership — the luxury effect",
+    context:"Two gyms near school have nearly identical equipment. One costs dramatically more. Why would anyone pay the difference?",
+    options:[{id:"A",label:"Option A — Basic gym",price:"$24.99/mo",desc:"Same equipment, functional but plain"},{id:"B",label:"Option B — Equinox-style",price:"$179/mo",desc:"Identical machines, premium vibe"}],
+    answer:"A",
+    mathNote:"Functionally the same workout for $154/month less. The math strongly favors Option A.",
+    psych:"The high price becomes a brand signal — members feel the expense is part of their identity. 'I'm someone who goes to Equinox.' Price creates perceived quality even when products are similar."
+  },
+  {
+    id:7, concept:"odd", badge:"badge-green", label:"Odd pricing & reference prices",
+    title:"Ticketmaster — fee shock",
+    context:"You're buying a concert ticket. The 'face value' is listed first. Then at checkout, fees appear. What pricing trick is happening?",
+    options:[{id:"A",label:"Option A — Face value shown",price:"$49.99",desc:"What you see on the listing"},{id:"B",label:"Option B — Total at checkout",price:"$74.13",desc:"After service fee, facility charge, order fee"}],
+    answer:"B",
+    mathNote:"You must pay Option B no matter what — it's the real price. But most people click 'buy' at $49.99 before scrolling to see fees.",
+    psych:"Drip pricing: the low initial price creates a reference point. Fees appear only at checkout when the buyer is emotionally committed. This is why legislators are pushing for all-in pricing laws."
+  },
+  {
+    id:8, concept:"unit", badge:"badge-blue", label:"Unit price & volume",
+    title:"Energy drinks before the game",
+    context:"You want two energy drinks for the game. The store sells them two ways. Which option actually costs less for just two drinks?",
+    options:[{id:"A",label:"Option A — 2 singles",price:"$5.98 total",desc:"2 × $2.99 each"},{id:"B",label:"Option B — 4-pack",price:"$8.99",desc:"$2.25 each — but you buy 4"}],
+    answer:"A",
+    mathNote:"2 singles = $5.98. 4-pack = $8.99. If you need 2, the singles are cheaper — even though the per-unit price is higher.",
+    psych:"Unit price is only half the story. Total spend matters too. Brands count on you buying 4 to 'save per unit' and spending $3 more than needed."
+  },
+  {
+    id:9, concept:"prestige", badge:"badge-red", label:"Prestige pricing",
+    title:"The Stanley Cup effect",
+    context:"A generic insulated bottle and a famous branded one do the exact same job. What's the real product being sold at the premium price?",
+    options:[{id:"A",label:"Option A — Generic bottle",price:"$14.99",desc:"Insulated, keeps drinks cold 12 hrs"},{id:"B",label:"Option B — Stanley / Yeti",price:"$44.99",desc:"Same function, famous logo"}],
+    answer:"A",
+    mathNote:"Functionally identical. $30 more buys you a logo and social recognition.",
+    psych:"Conspicuous consumption: buying to signal status. The brand becomes a badge. Sports fans especially value gear that signals team loyalty and lifestyle identity."
+  }
+];
+
+// In-memory store — works in any context including artifacts
+let allResponses = [];
+let currentQ = 0;
+let studentName = '';
+let answers = [];
+let teacherAuthed = false;
+
+function startModule() {
+  const v = document.getElementById('student-name').value.trim();
+  if (!v) { document.getElementById('student-name').focus(); return; }
+  studentName = v;
+  currentQ = 0;
+  answers = [];
+  document.getElementById('teacher-fab').style.display = 'none';
+  showScreen('screen-question');
+  loadQuestion(0);
+}
+
+function loadQuestion(idx) {
+  const s = SCENARIOS[idx];
+  document.getElementById('q-number').textContent = `Scenario ${idx + 1} of ${SCENARIOS.length}`;
+  document.getElementById('progress-fill').style.width = `${(idx / SCENARIOS.length) * 100}%`;
+  document.getElementById('header-progress').textContent = `${idx + 1} / ${SCENARIOS.length}`;
+  document.getElementById('q-badge').textContent = s.label;
+  document.getElementById('q-badge').className = 'badge ' + s.badge;
+  document.getElementById('q-title').textContent = s.title;
+  document.getElementById('q-context').textContent = s.context;
+  document.getElementById('q-reasoning').value = '';
+  document.getElementById('next-btn').disabled = true;
+  document.getElementById('q-hint').textContent = 'Select an option to continue';
+  const grid = document.getElementById('q-options');
+  grid.innerHTML = '';
+  s.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.id = 'opt-' + opt.id;
+    btn.innerHTML = `<span class="opt-label">${opt.label}</span><span class="opt-price">${opt.price}</span><span class="opt-desc">${opt.desc}</span>`;
+    btn.onclick = () => selectOption(opt.id);
+    grid.appendChild(btn);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectOption(id) {
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('opt-' + id).classList.add('selected');
+  document.getElementById('next-btn').disabled = false;
+  document.getElementById('q-hint').textContent = 'Add your reasoning below, then click Next';
+}
+
+function submitAnswer() {
+  const s = SCENARIOS[currentQ];
+  const sel = document.querySelector('.option-btn.selected');
+  if (!sel) return;
+  const chosenId = sel.querySelector('.opt-label').textContent.match(/Option ([A-Z])/)?.[1];
+  const reasoning = document.getElementById('q-reasoning').value.trim();
+  answers.push({ scenarioId: s.id, chosen: chosenId, reasoning });
+  currentQ++;
+  if (currentQ < SCENARIOS.length) { loadQuestion(currentQ); } else { finishModule(); }
+}
+
+function finishModule() {
+  document.getElementById('progress-fill').style.width = '100%';
+  allResponses.push({ name: studentName, answers: JSON.parse(JSON.stringify(answers)), timestamp: Date.now() });
+  document.getElementById('done-heading').textContent = `Nice work, ${studentName}!`;
+  const conceptMap = { unit:'Unit price & volume', bundle:'Price bundling', odd:'Odd pricing', prestige:'Prestige pricing' };
+  const counts = {}, totals = {};
+  Object.keys(conceptMap).forEach(k => { counts[k] = 0; totals[k] = 0; });
+  answers.forEach(a => {
+    const s = SCENARIOS[a.scenarioId];
+    totals[s.concept]++;
+    if (a.chosen === s.answer) counts[s.concept]++;
+  });
+  let html = '';
+  Object.keys(conceptMap).forEach(k => {
+    const pct = totals[k] > 0 ? Math.round((counts[k] / totals[k]) * 100) : 0;
+    html += `<div class="summary-row"><span>${conceptMap[k]}</span><span style="font-weight:700;">${counts[k]}/${totals[k]} math-best (${pct}%)</span></div>`;
+  });
+  document.getElementById('done-summary').innerHTML = html;
+  showScreen('screen-done');
+  document.getElementById('teacher-fab').style.display = allResponses.length > 0 ? 'block' : 'none';
+  document.getElementById('header-progress').textContent = 'Complete!';
+}
+
+function showResults() {
+  if (!teacherAuthed) {
+    document.getElementById('pw-modal').classList.add('open');
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-error').style.display = 'none';
+    setTimeout(() => document.getElementById('pw-input').focus(), 50);
+    return;
+  }
+  openResults();
+}
+
+function checkPassword() {
+  const val = document.getElementById('pw-input').value.trim();
+  if (val === 'NT76') {
+    teacherAuthed = true;
+    document.getElementById('pw-modal').classList.remove('open');
+    document.getElementById('pw-input').value = '';
+    openResults();
+  } else {
+    document.getElementById('pw-error').style.display = 'block';
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-input').focus();
+  }
+}
+
+function closeModal() {
+  document.getElementById('pw-modal').classList.remove('open');
+}
+
+function openResults() {
+  if (allResponses.length === 0) {
+    showScreen('screen-welcome');
+    return;
+  }
+  const total = allResponses.length;
+  let mathCorrect = 0, mathTotal = 0;
+  const cCorrect = { unit:0, bundle:0, odd:0, prestige:0 };
+  const cTotal = { unit:0, bundle:0, odd:0, prestige:0 };
+  allResponses.forEach(r => r.answers.forEach(a => {
+    const s = SCENARIOS[a.scenarioId]; if (!s) return;
+    cTotal[s.concept]++; mathTotal++;
+    if (a.chosen === s.answer) { cCorrect[s.concept]++; mathCorrect++; }
+  }));
+  const overallPct = Math.round((mathCorrect / mathTotal) * 100);
+  document.getElementById('results-metrics').innerHTML = `
+    <div class="metric-card"><div class="metric-val">${total}</div><div class="metric-label">Students completed</div></div>
+    <div class="metric-card"><div class="metric-val">${overallPct}%</div><div class="metric-label">Chose math-best deal</div></div>
+    <div class="metric-card"><div class="metric-val">${100 - overallPct}%</div><div class="metric-label">Psychology won</div></div>
+  `;
+  let scenHTML = '';
+  SCENARIOS.forEach(s => {
+    const sAnswers = allResponses.flatMap(r => r.answers.filter(a => a.scenarioId === s.id));
+    const counts = {}; s.options.forEach(o => counts[o.id] = 0);
+    sAnswers.forEach(a => { if (counts[a.chosen] !== undefined) counts[a.chosen]++; });
+    const tot = sAnswers.length || 1;
+    const bars = s.options.map(opt => {
+      const c = counts[opt.id] || 0;
+      const pct = Math.round((c / tot) * 100);
+      const isMath = opt.id === s.answer;
+      return `<div class="result-row">
+        <span class="result-label">${opt.label.split('—')[0].trim()}: ${opt.price}</span>
+        <div class="result-bar-wrap"><div class="result-bar" style="width:${pct}%;background:${isMath ? '#1D9E75' : '#378ADD'}">${pct > 18 ? c + ' students' : ''}</div></div>
+        <span class="result-pct">${pct}%</span>
+        ${isMath ? '<span class="math-best-tag">math best</span>' : '<span style="min-width:60px"></span>'}
+      </div>`;
+    }).join('');
+    const chips = sAnswers.filter(a => a.reasoning).slice(0, 6).map(a =>
+      `<span class="answer-chip">${a.reasoning.length > 70 ? a.reasoning.slice(0,70)+'…' : a.reasoning}</span>`
+    ).join('');
+    scenHTML += `<div class="card" style="margin-bottom:1.25rem">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="badge ${s.badge}">${s.label}</span><h3>${s.title}</h3>
+      </div>
+      ${bars}
+      <div class="teacher-note" style="display:block;margin-top:10px">
+        <strong>Math answer:</strong> ${s.mathNote}<br><strong>Psychology at play:</strong> ${s.psych}
+      </div>
+      ${chips ? `<div style="margin-top:10px"><p style="font-size:12px;margin-bottom:6px;color:var(--text-secondary);font-weight:600;">Student reasoning samples:</p>${chips}</div>` : ''}
+    </div>`;
+  });
+  document.getElementById('results-scenarios').innerHTML = scenHTML;
+  document.getElementById('discussion-qs').innerHTML = [
+    "1. On which scenario did the class most <em>disagree</em> — and why?",
+    "2. When did psychology beat math? When did math win? What made the difference?",
+    "3. Ticketmaster uses drip pricing. Should all-in pricing be required by law?",
+    "4. Which brand in today's scenarios is best at using pricing as marketing? Defend your answer.",
+    "5. If you were the pricing manager at Nike, what would you change — and why?",
+    "6. When is prestige pricing ethical, and when does it cross a line?"
+  ].map(q => `<div class="disc-q">${q}</div>`).join('');
+  showScreen('screen-results');
+  document.getElementById('teacher-fab').style.display = 'none';
+  document.getElementById('header-progress').textContent = `${total} responses`;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showResetConfirm() {
+  document.getElementById('reset-confirm').style.display = 'block';
+  document.getElementById('reset-trigger-btn').style.display = 'none';
+}
+
+function hideResetConfirm() {
+  document.getElementById('reset-confirm').style.display = 'none';
+  document.getElementById('reset-trigger-btn').style.display = 'inline-block';
+}
+
+function doReset() {
+  allResponses = [];
+  currentQ = 0;
+  answers = [];
+  studentName = '';
+  teacherAuthed = false;
+  document.getElementById('student-name').value = '';
+  document.getElementById('header-progress').textContent = '';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('teacher-fab').style.display = 'none';
+  document.getElementById('reset-confirm').style.display = 'none';
+  document.getElementById('reset-trigger-btn').style.display = 'inline-block';
+  showScreen('screen-welcome');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.getElementById('student-name').addEventListener('keydown', e => { if (e.key === 'Enter') startModule(); });
+document.getElementById('pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') checkPassword(); });
+</script>
+</body>
+</html>
